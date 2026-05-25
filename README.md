@@ -26,6 +26,29 @@ internal/store/    pgx-backed Store implementing auth.Store
 internal/httpapi/  chi router, handlers, rate limiter, auth middleware
 internal/observability/ Prometheus + OTel HTTP middleware
 migrations/        golang-migrate SQL files
+loadtest/          k6 scripts for /v1/login and /v1/refresh
+```
+
+### Request lifecycle
+
+```
+                     ┌──────────────────────────────────────┐
+client ─── POST ───▶ │  observability   (otelhttp + metrics)│
+                     │       │                              │
+                     │       ▼                              │
+                     │   chi router                         │
+                     │       │                              │
+                     │       ├── /v1/login   ─┐             │
+                     │       ├── /v1/refresh ─┤             │
+                     │       └── /v1/me      ─┤  middleware │
+                     │           (Bearer JWT) ─┘  validates │
+                     │       │                              │
+                     │       ▼                              │
+                     │   auth.Service  (bcrypt, JWT, rotate)│
+                     │       │                              │
+                     │       ▼                              │
+                     │   store.Store   (pgx → Postgres)     │
+                     └──────────────────────────────────────┘
 ```
 
 The split between `auth.Service` (domain) and `store.Store` (persistence) is deliberate: tests run against an in-memory `auth.Store` implementation, so domain behaviour is verified without spinning up Postgres.
@@ -65,6 +88,20 @@ curl -s localhost:8080/v1/refresh -d "{\"refresh_token\":\"$REFRESH\"}"
 # Logout (revokes all refresh tokens for the user)
 curl -s -X POST localhost:8080/v1/logout -H "Authorization: Bearer $ACCESS"
 ```
+
+## Load testing
+
+`loadtest/` contains k6 scripts for the two hot paths:
+
+```bash
+# /v1/login — bcrypt-bound, 50 VUs × 30s with p95<200ms / p99<500ms thresholds
+k6 run loadtest/login.js
+
+# /v1/refresh — verifies atomic single-use rotation holds under concurrency
+k6 run loadtest/refresh.js
+```
+
+See [`loadtest/README.md`](loadtest/README.md) for tuning.
 
 ## Observability
 
