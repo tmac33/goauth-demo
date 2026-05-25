@@ -1,5 +1,10 @@
 # goauth-demo
 
+[![CI](https://github.com/tmac33/goauth-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/tmac33/goauth-demo/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.23-blue.svg)](go.mod)
+
+
 A small, production-shaped JWT authentication service in Go. Built as a focused showcase: real auth fundamentals (bcrypt, refresh-token rotation, single-use redemption), Postgres-backed, instrumented with Prometheus metrics + OpenTelemetry tracing.
 
 > **Scope note.** This is intentionally minimal — it covers the email/password + JWT path *well* rather than covering every protocol *poorly*. OAuth/OIDC/SAML are listed as next steps below, not pretended to be implemented.
